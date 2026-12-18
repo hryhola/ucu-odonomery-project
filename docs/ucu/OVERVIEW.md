@@ -21,7 +21,7 @@ The course project is worth **25 of the 100 points**. This page is the project b
 
 **Why it carries 25 points.** There is no final exam. The project is where you show the main skill of the course: _given an applied problem, identify the linear-algebraic structure, choose the factorization, predict its cost and failure modes, and implement it_.
 
-**Format.** Teams of 2–3. Report, code and a recorded presentation, due mid-December; peer review in January.
+**Format.** Teams of 2–3. Report, code and a recorded presentation, due 21 December; peer review in January.
 
 ### What your team will do
 
@@ -51,7 +51,7 @@ The lecturer checks the LA test when approving your topic. Two examples:
 
 ### What you submit
 
-- **Report:** 8–10 pages (PDF), excluding references, figures and appendices. Sections: problem; formulation; methods and cost; experiments; discussion.
+- **Report:** [at most 8 pages of text](final-report-submission.md) (PDF), excluding figures, tables, the title page, references and appendices. Sections: problem; formulation; methods and cost; experiments; discussion.
 - **Code:** repository or archive; the `README` says how to reproduce every figure and table.
 - **Recorded presentation:** 10–12 minutes, **every team member speaks**, aimed at a classmate who has not read the report.
 - **Contribution statement:** who did what, agreed by all members.
@@ -103,14 +103,14 @@ LLMs are full of matrices, but they make poor linear-algebra projects:
 
 ### Timeline
 
-Dates for the three report submissions below were verified against their dedicated Moodle assignment pages on 16 November 2026. Older dates remain in some course descriptions; use the linked assignment pages for the current deadlines.
+The dates below follow the written [second interim report](second-interim-report.md) and [final submission](final-report-submission.md) instructions. The [Moodle due-date field for interim report 2](https://learn.ucu.edu.ua/mod/assign/view.php?id=128264) shows 6 November, while the assignment text says 7 December. Both sources agree on 21 December for the final submission.
 
 | Date | Milestone |
 | --- | --- |
 | Mon 19 Oct | **Team and topic registration** on Moodle |
 | Thu 22 Oct | Topic approved, or returned with a suggested reframing |
 | Mon 9 Nov | **Interim report 1**: scoping memo |
-| Mon 30 Nov | **Interim report 2**: working baseline |
+| Mon 7 Dec | **Interim report 2**: working baseline |
 | Mon 21 Dec | **Final submission**: report, code, recording, statements |
 | 11–24 Jan | **Peer review** in Moodle Workshop |
 | by 29 Jan | Staff grades; short online Q&A where needed |
@@ -134,14 +134,14 @@ All deadlines are 23:59 Kyiv time.
 
 **Interim report 2: working baseline.**
 
-The [dedicated assignment page](second-interim-report.md), checked on 16 November 2026, requires **4–5 pages** and still leaves detailed contents as [TBA]. The older overview/template says two pages plus a code link; its suggested contents are retained below for context.
+The [assignment](second-interim-report.md) allows **2 pages** including the project card, code link and figure. References are excluded.
 
-- a first implementation running on small data;
-- a first comparison with a library routine, with one figure;
-- the outline of the final report;
-- what is not working yet, and any change of plan.
+- Respond to feedback on interim report 1.
+- Check correctness on small data and compare with a library routine in one reproducible figure.
+- Check one prediction from interim report 1 and explain failures or changes of plan.
+- Outline the final report and assign the remaining work.
 
-Why this milestone: a project whose code first runs in December has no time left to learn from its experiments. Interim report 2 moves that moment to November.
+**Final submission.** The [final assignment](final-report-submission.md) allows **8 pages of text** and splits staff marks between the report with code (7) and the recording (5).
 
 ### Grading: 25 points
 
@@ -154,7 +154,9 @@ Why this milestone: a project whose code first runs in December has no time left
 | 4 | Review quality | the marks and comments _you_ give |
 | **25** |  |  |
 
-### Assessment criteria
+### Assessment criteria in the original brief
+
+For the final submission, use the [updated report and presentation rubrics](final-report-submission.md#4-how-it-is-assessed).
 
 Staff and peers use the **same five criteria**, each scored 0–3. A score of 0 means missing, or not recognisable as an attempt.
 
@@ -345,7 +347,7 @@ Please provide:
 ## Assignment pages
 
 - [First interim report](first-interim-report.md) (9 November 2026, 23:59)
-- [Second interim report](second-interim-report.md) (30 November 2026, 23:59)
+- [Second interim report](second-interim-report.md) (7 December 2026, 23:59)
 - [Final report submission](final-report-submission.md) (21 December 2026, 23:59)
 - [Peer evaluation of the LA projects](peer-evaluation.md) (11 January 2027, 23:59)
 - [Evaluation of the peer review quality](evaluation-of-the-peer-review.md) (30 January 2027, 00:00)
