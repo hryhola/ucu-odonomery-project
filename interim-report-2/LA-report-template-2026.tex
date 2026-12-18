@@ -1,0 +1,337 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Linear Algebra -- course project report template, Autumn 2026
+%% Ukrainian Catholic University, Faculty of Applied Sciences,
+%% Data Science Master Programme
+%%
+%% The title page is adapted from a template by WikiBooks, distributed
+%% by LaTeXTemplates.com under CC BY-NC-SA 3.0.
+%%
+%% Layout and project card from the course template used for report 1.
+%% Limits per the current assignments in docs/ucu:
+%% 2 pages for stage 2 including the card and figure, excluding references.
+%% 8 pages of text for stage 3 from the abstract through the conclusion.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt,a4paper]{article}
+
+%----------------------------------------------------------------------
+%  Page layout: do not change
+%----------------------------------------------------------------------
+\usepackage[a4paper,left=20mm,right=20mm,top=20mm,bottom=25mm,
+            headheight=14pt,marginparwidth=16mm]{geometry}
+
+%----------------------------------------------------------------------
+%  Packages
+%----------------------------------------------------------------------
+\usepackage[english]{babel}
+% T1 encoding only together with the scalable Latin Modern fonts
+% (standard on Overleaf); otherwise fall back to the default encoding.
+\IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}}{}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx}
+\usepackage{caption,subcaption}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{refcount}
+\usepackage{listings}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage[colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,
+            urlcolor=MidnightBlue]{hyperref}   % load hyperref last
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  Report details
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Stage of the report: 1 = interim report 1 (scoping memo),
+%                      2 = interim report 2 (working baseline),
+%                      3 = final report
+\newcommand{\stage}{2}
+
+\newcommand{\reporttitle}{Visual odometry for drone navigation}
+\newcommand{\shorttitle}{Visual odometry for drone navigation}
+\newcommand{\reportauthors}{Bohdan \textsc{Prokhorov}\\
+  Markiian \textsc{Yatsyshyn}\\
+  Vladyslav \textsc{Hryhola}}
+
+% Project card: one line each. Keep it consistent with your registration;
+% if something has changed, update it here and say so in the report.
+\newcommand{\carddomain}{Computer vision and navigation}
+\newcommand{\cardmethod}{Singular value decomposition (SVD)}
+\newcommand{\cardobject}{Triangulation matrix $D$ ($4\times4$) and cross-covariance matrix $H$ ($3\times3$)}
+\newcommand{\cardalgorithms}{Rigid alignment with equal or uncertainty-based weights}
+\newcommand{\carddata}{UZH-FPV Drone Racing Dataset~\cite{UZHFPV}, calibrated stereo images}
+\newcommand{\cardcode}{\url{https://github.com/hryhola/ucu-odometry-implementation}}
+
+% Guidance boxes: set \showguidefalse before you submit.
+\newif\ifshowguide
+\showguidefalse
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  Course template
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Notation used in the course. Add your own macros here.
+\newcommand{\bR}{\mathbb{R}}
+\newcommand{\bC}{\mathbb{C}}
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bz}{\mathbf{z}}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\cond}{cond}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\trace}{trace}
+\DeclareMathOperator{\nnz}{nnz}
+\DeclareMathOperator*{\argmin}{argmin}
+
+% Theorem-like environments, numbered within sections
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Code listings
+\lstset{language=Python, basicstyle=\ttfamily\small, columns=fullflexible,
+  keepspaces=true, frame=lines, numbers=left, numberstyle=\tiny\color{gray},
+  commentstyle=\color{gray}, keywordstyle=\color{MidnightBlue}\bfseries,
+  showstringspaces=false, breaklines=true}
+
+% Guidance boxes
+\newcommand{\guide}[1]{\ifshowguide\par\smallskip\noindent
+  \colorbox{gray!12}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\itshape
+  \textbf{Guidance.} #1}}\par\smallskip\fi}
+
+% Stage names
+\newcommand{\stagename}{\ifcase\stage\or Interim report 1: scoping memo\or
+  Interim report 2: working baseline\or Final report\fi}
+
+% Running heads
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\shorttitle}
+\fancyhead[R]{\small\stagename}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Project card
+\newcommand{\projectcard}{%
+  \noindent
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\bfseries}p{3.0cm}
+                                  >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Domain        & \carddomain \\
+    Method family & \cardmethod \\
+    LA object     & \cardobject \\
+    Algorithms    & \cardalgorithms \\
+    Data          & \carddata \\
+    \ifnum\stage>1 Code & \cardcode \\ \fi
+    \ifnum\stage=3 Recording & \cardvideo \\ \fi
+    \bottomrule
+  \end{tabularx}\par}
+
+% Page counting: the main body runs from \bodystart to \bodyend
+\newcommand{\pagelimit}{\ifnum\stage=3 8\else 2\fi}
+\newcommand{\bodystart}{\label{body-start}}
+\newcommand{\bodyend}{\label{body-end}}
+\AtEndDocument{%
+  \refused{body-start}\refused{body-end}%
+  \edef\bodypages{\number\numexpr\getpagerefnumber{body-end}
+    -\getpagerefnumber{body-start}+1\relax}%
+  \typeout{}%
+  \typeout{*** Main body: \bodypages\space page(s); limit \pagelimit.}%
+  \typeout{}%
+  \ifnum\bodypages>\pagelimit\relax
+    \PackageWarningNoLine{LA-template}{Main body has \bodypages\space pages,
+      above the limit of \pagelimit}%
+  \fi}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+
+%  Interim reports: compact header and project card (counted)
+%----------------------------------------------------------------------
+\bodystart
+\begin{center}
+  {\Large\bfseries \reporttitle\par}
+  \medskip
+  {\large \stagename\par}
+  \smallskip
+  \begin{tabular}{c}\reportauthors\end{tabular}\par
+  \smallskip
+  {\small Linear Algebra, UCU Data Science Master Programme, \today\par}
+\end{center}
+\projectcard
+\medskip
+
+\section{Problem and motivation}
+
+With one camera, a short flight past a nearby object can look like a longer
+flight past a distant one. We added stereo because the known distance between
+the cameras lets us estimate depth and translation in metres. For this baseline
+we replaced the planned eight-point algorithm with 3D point alignment.
+The original monocular accuracy targets remain untested.
+
+\textbf{Response to feedback.}
+We checked the fisheye calibration, undistorted the matched points and tested
+a known motion. We chose two UZH-FPV flights with the same cameras and public
+ground truth. As suggested, we triangulate by SVD. The stereo calibration
+gives the relative camera pose, so we skip Hartley normalisation and the choice
+among four poses from the essential matrix.
+
+\section{Mathematical formulation and implementation}
+
+We track points across two stereo pairs and reconstruct their 3D positions
+at both times. Each camera gives two equations per point. We stack the four
+equations in $D$ and minimise $\|D\mathbf X\|$ subject to $\|\mathbf X\|=1$.
+The solution is a right singular vector for the smallest singular value.
+Dividing its first three entries by the fourth gives the 3D point~\cite[Sec.~12.2]{HZ}.
+
+Let $\mathbf p_i$ and $\mathbf q_i$ denote the coordinates of point $i$ in the
+left camera at two times. We seek the rotation $R$ and translation $\mathbf t$
+that minimise $\sum_i w_i\|R\mathbf p_i+\mathbf t-\mathbf q_i\|^2$. The first
+fit uses $w_i=1/N$ for all $N$ matches. The second gives less weight to
+uncertain points. We take the reciprocal of the sum of each match's coordinate
+variances at both times, then scale the weights to sum to one.
+
+Subtracting the weighted means removes translation. Expanding the squares
+then leaves us to maximise $\trace(RH)$. The SVD gives~\cite{Arun,SVD}
+\begin{equation}
+  H=\sum_i w_i(\mathbf p_i-\bar{\mathbf p})(\mathbf q_i-\bar{\mathbf q})^\top=U\Sigma V^\top,
+  \quad R=V\diag(1,1,\det(VU^\top))U^\top,\quad
+  \mathbf t=\bar{\mathbf q}-R\bar{\mathbf p}.
+\end{equation}
+If the fit gives a reflection, we flip the direction with the smallest
+singular value. This costs the least in squared error. The translation
+aligns the centres. We implemented triangulation, both fits,
+RANSAC and the error measures. We use NumPy for SVD, OpenCV for fisheye
+correction and XFeat with LighterGlue for feature detection and matching~\cite{tools,features}.
+
+\section{A known motion and a library check}
+
+In each of 20 synthetic scenes we rotated 128 points by $10^\circ$ about the
+optical axis and shifted them by $0.5$\,m along $x$. Depths were 4--8\,m,
+camera separation $0.2$\,m and focal length 300 pixels. We scaled the same
+Gaussian pixel noise across five levels. We measured the angle between the
+estimated and true rotations and the length of the difference between the
+translation vectors. Without noise, errors stayed below $10^{-10}$ degrees and
+$10^{-10}$\,m.
+
+\newpage
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/alignment.pdf}
+  \caption{The fits agree with each other but lose accuracy as noise grows.
+  The line and circles show medians over 20 scenes. Shading shows the middle
+  50\% of our errors.}
+  \label{fig:alignment}
+\end{figure}
+
+Our equal-weight fit and SciPy's \texttt{Rotation.align\_vectors}~\cite{scipy}
+used the same centred 3D points. We recovered $\mathbf t$ from the means.
+Across 100 fits ($\cond_2(H)<2.22$), they agreed within $10^{-10}$ degrees
+and $10^{-10}$\,m. Yet at one pixel of noise, median errors reached $4.22^\circ$
+and $0.48$\,m (Figure~\ref{fig:alignment}). Both fits use the same noisy
+depths. In this setup, a point at 6\,m shifts by 10 pixels between images.
+Measuring 9 pixels instead gives a depth of $300\times0.2/9\approx6.67$\,m.
+
+\section{What happened on the two flights?}
+
+We used every fourth frame of \texttt{indoor\_forward\_3} (Easy, 333 pairs)
+and \texttt{indoor\_forward\_7} (Hard, 433 pairs), limiting depth to 100\,m.
+Without RANSAC, weighting reduced median translation error from $1.05$ to
+$0.21$\,m on Easy and from $0.43$ to $0.25$\,m on Hard. Median rotation
+error rose from $2.41^\circ$ to $2.84^\circ$ and from $2.54^\circ$ to $3.50^\circ$,
+respectively.
+
+In report~1 we predicted that RANSAC would lower the 90th percentile of
+rotation error. We tested this prediction on the stereo fit with equal weights.
+On the same matches, RANSAC raised it from $6.22^\circ$ to $19.68^\circ$ on
+Easy and from $6.03^\circ$ to $12.89^\circ$ on Hard.
+
+RANSAC tries random triples of matches (seed 42) and selects the pose with
+the most support~\cite[Sec.~4.7]{HZ}. A match supports a pose if its squared
+Mahalanobis distance, which accounts for 3D uncertainty, is below 20.
+In 760 of 766 pairs, refitting the supporting matches reduced their sum of
+squared 3D distances, yet fewer matches passed this test. Our original code
+accepted these refits. The corrected code kept the three-point pose, so one
+poor depth estimate could tilt the rotation. We will test other thresholds.
+
+\section{Final report outline and work plan}
+
+\noindent\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Section} & \textbf{Question to answer} \\
+\midrule
+Problem and motivation & Why does stereo give a distance scale?\\
+Linear-algebra formulation & How do we form the two matrices from image matches?\\
+Methods & How do both fits work and what cost do we predict?\\
+Implementation and experiments & Do measured errors and runtime match our predictions?\\
+Discussion and limitations & Why can RANSAC miss a good pose, and how does drift grow?\\
+Conclusion & Which estimates can we trust and what should we test next?\\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent
+\textbf{Proposed plan.} By 19 December, Bohdan will measure runtime, Markiian
+will test nearly collinear and planar points, and Vladyslav will verify the
+synthetic results and prepare figures. On 20 December we will review the report and record the
+presentation. Bohdan will check the links and submit on 21 December.
+
+\smallskip\noindent
+\textbf{AI use.} GPT Codex helped with code review and testing, plotting data and formatting the report.
+
+\bodyend
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{UZHFPV}
+J.~Delmerico, T.~Cieslewski, H.~Rebecq, M.~Faessler and D.~Scaramuzza,
+\href{https://rpg.ifi.uzh.ch/docs/ICRA19_Delmerico.pdf}{Are we ready for
+autonomous drone racing? The UZH-FPV drone racing dataset},
+\emph{ICRA}, 2019.
+\href{https://fpv.ifi.uzh.ch/datasets/}{Sequence catalogue and calibration}.
+
+\bibitem{HZ}
+R.~Hartley and A.~Zisserman,
+\href{https://www.robots.ox.ac.uk/~vgg/hzbook/}{\emph{Multiple View Geometry
+in Computer Vision}}, 2nd ed., Cambridge University Press, 2004.
+
+\bibitem{Arun}
+K.~S.~Arun, T.~S.~Huang and S.~D.~Blostein,
+\href{https://doi.org/10.1109/TPAMI.1987.4767965}{Least-squares fitting of two
+3-D point sets}, \emph{IEEE Transactions on Pattern Analysis and Machine
+Intelligence} \textbf{9}(5), 698--700, 1987.
+
+\bibitem{SVD}
+O.~Sorkine-Hornung and M.~Rabinovich,
+\href{https://igl.ethz.ch/projects/ARAP/svd_rot.pdf}{\emph{Least-Squares Rigid
+Motion Using SVD}}, ETH Zurich, 2017, Sections 2--4.
+
+\bibitem{tools}
+\href{https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html}
+{NumPy, \texttt{numpy.linalg.svd}} and
+\href{https://docs.opencv.org/4.x/db/d58/group__calib3d__fisheye.html}
+{OpenCV, fisheye camera model and point undistortion}. Software documentation.
+
+\bibitem{features}
+G.~Potje et al.,
+\href{https://github.com/verlab/accelerated_features}{XFeat and LighterGlue,
+feature extraction and matching software}, VeRLab.
+
+\bibitem{scipy}
+SciPy developers,
+\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.align_vectors.html}
+{\texttt{scipy.spatial.transform.Rotation.align\_vectors}}. Software documentation.
+
+\end{thebibliography}
+\end{document}
