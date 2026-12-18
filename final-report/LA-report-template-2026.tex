@@ -1,0 +1,558 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Linear Algebra -- course project report template, Autumn 2026
+%% Ukrainian Catholic University, Faculty of Applied Sciences,
+%% Data Science Master Programme
+%%
+%% The title page is adapted from a template by WikiBooks, distributed
+%% by LaTeXTemplates.com under CC BY-NC-SA 3.0.
+%%
+%% Layout and project card from the course template used for report 1.
+%% Limits per the current assignments in docs/ucu:
+%% 2 pages for stage 2 including the card and figure, excluding references.
+%% 8 pages of text for stage 3 from the abstract through the conclusion.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt,a4paper]{article}
+
+%----------------------------------------------------------------------
+%  Page layout: do not change
+%----------------------------------------------------------------------
+\usepackage[a4paper,left=20mm,right=20mm,top=20mm,bottom=25mm,
+            headheight=14pt,marginparwidth=16mm]{geometry}
+
+%----------------------------------------------------------------------
+%  Packages
+%----------------------------------------------------------------------
+\usepackage[english]{babel}
+% T1 encoding only together with the scalable Latin Modern fonts
+% (standard on Overleaf); otherwise fall back to the default encoding.
+\IfFileExists{lmodern.sty}{\usepackage[T1]{fontenc}\usepackage{lmodern}}{}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx}
+\usepackage{caption,subcaption}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{refcount}
+\usepackage{listings}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage[colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,
+            urlcolor=MidnightBlue]{hyperref}   % load hyperref last
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  Report details
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Stage of the report: 1 = interim report 1 (scoping memo),
+%                      2 = interim report 2 (working baseline),
+%                      3 = final report
+\newcommand{\stage}{3}
+
+\newcommand{\reporttitle}{Visual odometry for drone navigation}
+\newcommand{\shorttitle}{Visual odometry for drone navigation}
+\newcommand{\reportauthors}{Bohdan \textsc{Prokhorov}\\
+  Markiian \textsc{Yatsyshyn}\\
+  Vladyslav \textsc{Hryhola}}
+
+% Project card: one line each. Keep it consistent with your registration;
+% if something has changed, update it here and say so in the report.
+\newcommand{\carddomain}{Computer vision and navigation}
+\newcommand{\cardmethod}{Singular value decomposition (SVD)}
+\newcommand{\cardobject}{Triangulation matrix $D$ ($4\times4$) and cross-covariance matrix $H$ ($3\times3$)}
+\newcommand{\cardalgorithms}{Rigid alignment with equal or uncertainty-based weights}
+\newcommand{\carddata}{UZH-FPV Drone Racing Dataset~\cite{UZHFPV}, calibrated stereo images}
+\newcommand{\cardcode}{\url{https://github.com/hryhola/ucu-odometry-implementation}}
+\newcommand{\cardvideo}{\textcolor{MidnightBlue}{TODO --- add the team recording link}}
+% Guidance boxes: set \showguidefalse before you submit.
+\newif\ifshowguide
+\showguidefalse
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%  Course template
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Notation used in the course. Add your own macros here.
+\newcommand{\bR}{\mathbb{R}}
+\newcommand{\bC}{\mathbb{C}}
+\newcommand{\ba}{\mathbf{a}}
+\newcommand{\bb}{\mathbf{b}}
+\newcommand{\bu}{\mathbf{u}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\by}{\mathbf{y}}
+\newcommand{\bz}{\mathbf{z}}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\cond}{cond}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\trace}{trace}
+\DeclareMathOperator{\nnz}{nnz}
+\DeclareMathOperator*{\argmin}{argmin}
+
+% Theorem-like environments, numbered within sections
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Code listings
+\lstset{language=Python, basicstyle=\ttfamily\small, columns=fullflexible,
+  keepspaces=true, frame=lines, numbers=left, numberstyle=\tiny\color{gray},
+  commentstyle=\color{gray}, keywordstyle=\color{MidnightBlue}\bfseries,
+  showstringspaces=false, breaklines=true}
+
+% Guidance boxes
+\newcommand{\guide}[1]{\ifshowguide\par\smallskip\noindent
+  \colorbox{gray!12}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\itshape
+  \textbf{Guidance.} #1}}\par\smallskip\fi}
+
+% Stage names
+\newcommand{\stagename}{\ifcase\stage\or Interim report 1: scoping memo\or
+  Interim report 2: working baseline\or Final report\fi}
+
+% Running heads
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\shorttitle}
+\fancyhead[R]{\small\stagename}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Project card
+\newcommand{\projectcard}{%
+  \noindent
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\bfseries}p{3.0cm}
+                                  >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    Domain        & \carddomain \\
+    Method family & \cardmethod \\
+    LA object     & \cardobject \\
+    Algorithms    & \cardalgorithms \\
+    Data          & \carddata \\
+    \ifnum\stage>1 Code & \cardcode \\ \fi
+    \ifnum\stage=3 Recording & \cardvideo \\ \fi
+    \bottomrule
+  \end{tabularx}\par}
+
+% Page counting: the main body runs from \bodystart to \bodyend
+\newcommand{\pagelimit}{\ifnum\stage=3 8\else 2\fi}
+\newcommand{\bodystart}{\label{body-start}}
+\newcommand{\bodyend}{\label{body-end}}
+\AtEndDocument{%
+  \refused{body-start}\refused{body-end}%
+  \edef\bodypages{\number\numexpr\getpagerefnumber{body-end}
+    -\getpagerefnumber{body-start}+1\relax}%
+  \typeout{}%
+  \typeout{*** Main body: \bodypages\space page(s); limit \pagelimit.}%
+  \typeout{}%
+  \ifnum\bodypages>\pagelimit\relax
+    \PackageWarningNoLine{LA-template}{Main body has \bodypages\space pages,
+      above the limit of \pagelimit}%
+  \fi}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% Draft prompts are part of the page plan. Remove each one as the text is written.
+\newcommand{\task}[2]{%
+  \par\medskip\noindent\textcolor{MidnightBlue}{\textbf{TODO\enspace #1}}\par
+  \nopagebreak\noindent #2\par}
+\newcommand{\slot}[2]{%
+  \par\bigskip\noindent\begingroup\setlength{\fboxsep}{10pt}%
+  \colorbox{MidnightBlue!5}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+    \textbf{#1}\par\smallskip #2}}\par\endgroup}
+\fancyhead[R]{\small\stagename\ (draft)}
+\begin{document}
+
+%  Final report: title page (not counted)
+%----------------------------------------------------------------------
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  {\large\scshape Ukrainian Catholic University\par}
+  {\scshape Faculty of Applied Sciences\quad$\cdot$\quad
+    Data Science Master Programme\par}
+  \vspace{1.6cm}
+  \rule{\linewidth}{0.5mm}\par\vspace{0.4cm}
+  {\LARGE\bfseries \reporttitle\par}
+  \vspace{0.3cm}
+  {\large Linear Algebra: course project, final report (draft)\par}
+  \vspace{0.2cm}
+  \rule{\linewidth}{0.5mm}\par
+  \vspace{1.2cm}
+  {\large\emph{Authors:}\par\smallskip \reportauthors\par}
+  \vspace{1.2cm}
+  \projectcard
+  \vfill
+    \IfFileExists{../docs/ucu/examples/UCU-Apps.png}{\includegraphics[height=4cm]{../docs/ucu/examples/UCU-Apps.png}\par}{}
+  \vspace{0.2cm}
+  {\large Draft of \today\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+%----------------------------------------------------------------------
+%  Abstract: opens the first page of the main body
+%----------------------------------------------------------------------
+\bodystart
+\begin{abstract}
+\task{Write this last, in five to eight sentences.}{Introduce the drone and its
+two cameras. Name the two matrices and the two ways of weighting matches. Give
+one measured difference, its units and the data on which it was measured.
+Finish with the most important limitation.}
+\end{abstract}
+
+\section{Problem and motivation}
+\label{sec:problem}
+
+Can a drone estimate how far it has moved from camera images alone? A short flight past
+a nearby object can look like a longer flight past a distant one. With two cameras
+a known distance apart, we can estimate depth in metres.
+
+\task{Define one step of the flight.}{Start with two stereo pairs taken at different
+times. Show what the drone can infer about its rotation and translation from
+points visible in all four images. Explain why an estimate is useful when GPS
+is unavailable.}
+
+\task{Connect the two project stages.}{Summarise the original monocular plan.
+Explain which question stereo lets us ask, which steps carry over and which
+monocular tests we set aside. Explain why we use
+triangulation~\cite{HZ} followed by rigid alignment~\cite{Arun,SVD}.}
+
+\slot{Question for the experiments}{When does giving less weight to uncertain
+3D points improve motion estimates? Compare rotation and translation separately.
+Distinguish predictions in report~1 from questions raised by the stereo tests.}
+
+% Page 2
+\clearpage
+\section{Linear-algebra formulation}
+\label{sec:formulation}
+
+\subsection{From a stereo match to a point}
+
+\task{Draw the geometry.}{Label the left and right cameras, the known distance
+between them and the two image coordinates of a single point. Explain why a
+small change in image position can cause a large change in estimated depth.}
+
+\task{Follow a pixel error through triangulation.}{For parallel cameras use
+$Z=fb/\delta$, with focal length $f$, camera separation $b$ and left--right pixel
+shift $\delta$. Derive the approximate depth uncertainty from independent noise in
+both images. Compare it with the measured spread at several depths. State
+which assumptions change for fisheye images.}
+
+\task{Build the four equations.}{Show how one row comes from a camera projection.
+Stack two rows from each camera into $D\in\bR^{4\times4}$. Explain the unit
+length constraint, the smallest right singular vector and division by its
+last coordinate~\cite[Sec.~12.2]{HZ}.}
+\[
+   \min_{\|X_h\|_2=1}\|D X_h\|_2
+\]
+
+\subsection{From two sets of points to motion}
+
+Let $p_i,q_i\in\bR^3$ denote the same scene point in the left camera at the
+first and second times. With positive weights adding to one, we seek
+\[
+   \min_{R,t}\sum_{i=1}^{N}w_i\|Rp_i+t-q_i\|_2^2,
+   \qquad R^\top R=I,\quad\det R=1,\quad t\in\bR^3 .
+\]
+
+\task{Define the matrix we factor.}{Introduce weighted means $\bar p,\bar q$ and
+form the $3\times3$ matrix $H$ of centred point products. State what changes
+when all $w_i=1/N$. Explain why the rotation must preserve distances and
+orientation.}
+
+\slot{Check the direction of motion}{Use a one-dimensional example. When the
+camera moves to the right, a stationary point moves to the left in camera
+coordinates. Derive the inverse transform used to build the camera path.}
+
+% Page 3
+\clearpage
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Rigid alignment with equal weights}
+
+\task{Explain the centre of each point set.}{For a fixed rotation, show that the
+best translation aligns the centres. Substitute this translation into the
+objective. Expand the squares to explain why only the cross term matters.}
+
+\task{Sketch the SVD argument.}{Use the singular vectors of $H$ to explain how
+the rotation aligns the two sets. Show why the determinant correction avoids
+a reflection and why it acts on the last axis~\cite{Arun,SVD}.}
+\[
+ H = \sum_{i=1}^{N} w_i(p_i-\bar p)(q_i-\bar q)^\top = U\Sigma V^\top,
+ \qquad R=V\diag(1,1,\det(VU^\top))U^\top,\qquad t=\bar q-R\bar p .
+\]
+
+\subsection{Rigid alignment with uncertainty weights}
+
+\task{Explain the second method with two points.}{Compare a near point and a
+distant one under the same image noise. Explain how we estimate the uncertainty of each point at
+both times and why its weight decreases as its coordinate variances grow. State the approximations and show where the weights enter the
+means and $H$.}
+
+\subsection{Cost and failure modes}
+
+\task{Predict work and memory.}{Count operations for $N$ matches, separating
+triangulation, weighting and the fixed-size SVD of $H$. Distinguish stored
+point arrays from extra working memory. Give a prediction that the timing
+experiment can test.}
+
+\task{Check when the rotation is unique.}{Explain why three noncollinear
+points in a plane can fix a rotation while points on a line cannot. Derive or
+cite the test $\sigma_2+d\sigma_3>0$ for $H$, where $d=\det(VU^\top)$.
+Compare it with $\cond_2(H)$ on the same examples. Check the effect of
+rescaling the points before comparing this quantity across scenes.}
+
+\slot{Predictions to check}{What happens when the cameras move closer together,
+when points lie almost on a line, or when the matches are wrong? For each case
+name a measurable warning sign and the error it might predict.}
+
+% Page 4
+\clearpage
+\section{Implementation and experiments}
+\label{sec:experiments}
+
+\subsection{Setup and checks on small data}
+
+\task{Identify the code under test.}{Name the revision, software versions and
+hardware. Separate our synthetic generator, triangulation, fitting and error
+measures from NumPy, OpenCV, XFeat and LighterGlue~\cite{tools,features}.
+Give the seeds and the command for each experiment in the repository README.}
+
+\task{Explain the control.}{Give the camera separation, depths, known transform,
+noise model and trial count. Compare triangulated points with OpenCV and
+alignment on the same centred points with SciPy~\cite{scipy}. Report the
+largest discrepancy and the range of condition numbers actually tested.}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\linewidth]{../interim-report-2/figures/alignment.pdf}
+  \caption{The equal-weight fit and SciPy agree on the same reconstructed
+  points. As noise increases, both move farther from the known motion.
+  Lines and circles show medians over 20 scenes of 128 points. Shading shows
+  the middle 50\% of the errors from our fit.}
+  \label{fig:control}
+\end{figure}
+
+\task{Interpret Figure~\ref{fig:control}.}{Explain the difference between an
+error against the known motion and a difference between two implementations.
+Repeat the check for the weighted fit using identical weights in SciPy.
+Decide which results to keep in the main text.}
+
+\task{Separate rotation errors by axis.}{For the one-pixel scenes, express the
+error rotation $\widehat R R_{\rm true}^\top$ as a rotation vector. Compare
+the absolute components along $x$, $y$ and the optical axis. Use the centroid
+formula for translation to check how a tilt affects the translation estimate.
+Compare vector terms before taking lengths.}
+
+\slot{Keep the comparisons fair}{Hold the input, weights and precision fixed
+between solvers. For an external benchmark, identify the shared task, metric
+and units. Report any remaining differences in setup.}
+
+% Page 5
+\clearpage
+\subsection{Accuracy and limits of the two fits}
+
+\task{Vary one feature of a scene at a time.}{Test image noise, point depth,
+camera separation and incorrect matches. Use identical scenes for the two
+fits. Report the median, spread, number of trials and rejected cases. Define
+a failure before examining the results.}
+
+\task{Test the geometry.}{Compare a volume of points, a plane and points near
+a line. For the actual $D$ and $H$ matrices record the singular values and
+condition numbers. Explain why an exact null direction in triangulation is
+expected. Check whether a small singular value predicts a large rotation
+error in each case.}
+
+\slot{Planned figure --- accuracy and conditioning}{Choose the clearest failure
+case. Plot an error against one controlled variable with units and a spread
+over seeds. Mark where the method first misses the stated tolerance. Say
+what the reader should see.}
+
+\subsection{Runtime and memory}
+
+\task{Measure the predicted cost.}{Vary $N$ over a useful range. Time the
+team's implementation and the library on the same inputs after warm-up.
+Report the timing spread, memory measurement and first observed limit.
+Keep feature matching separate from the cost of the linear algebra.
+Plot predicted and measured scaling together. Report how peak memory was
+measured and whether the estimates include temporary arrays.}
+
+\slot{Planned comparison --- measured versus predicted cost}{Use a table or a
+plot with problem size, predicted work, measured time and peak memory. Explain
+where fixed overhead matters. Use log axes if the range spans several orders
+of magnitude.}
+
+% Page 6
+\clearpage
+\subsection{Motion on real flights}
+
+\task{Describe the data and evaluation.}{Identify the four UZH-FPV sequences
+and their ground truth~\cite{UZHFPV}. Document calibration, timestamps,
+sampling interval and depth limit. Explain how the camera poses give a
+reference motion for exactly the same pair of frames.}
+
+\task{Compare the cameras.}{Contrast the synthetic separation of 20\,cm and
+focal length of 300 pixels with the indoor rig's roughly 8\,cm and 279 pixels.
+Vary separation and focal length separately on the same scenes. Check whether
+depth, step length or match count could explain the difference between the
+Easy and Hard flights.}
+
+\task{Compare the two fits.}{Report rotation error in degrees and translation
+error in metres. When measuring direction in degrees, state how many pairs
+were excluded because either translation was shorter than 1\,cm. Include the
+number of valid estimates and failures for each flight.}
+
+\slot{Planned table --- real flights}{One row per flight and weighting choice.
+Give pair counts, median and 90th-percentile errors. Explain any trade-off
+between rotation and translation. Keep settings that were tuned on these
+flights separate from independent checks.}
+
+\subsection{What changes when we reject bad matches?}
+
+\task{Compare all five variants.}{Use identical inputs for equal and weighted
+alignment, the winning three-point pose, and the equal and weighted RANSAC
+refits. Use the same random samples for all RANSAC variants. Label the old
+results separately and explain the earlier pose and inlier mismatch.}
+
+\task{Vary the seed and threshold.}{Define the squared Mahalanobis distance
+and the rule for accepting a refit. Change one setting at a time, keeping
+depth limits and matches fixed. Compare accepted refits, support and pose
+errors across seeds. Check whether the rotation result from report~2 persists.}
+
+\task{Check drift.}{Chain inverse transforms. Compare endpoint errors after one
+and forty steps from the same starting poses. Repeat with true motions as a
+control. State how far the drone travelled and that the windows overlap.}
+
+\slot{Possible figure --- one flight}{Use the same axes and scale for both
+estimated paths and ground truth. Label distances in metres. Pair the plot
+with an endpoint measurement so the size of the drift is clear.}
+
+% Page 7
+\clearpage
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+\task{Return to the predictions.}{For each prediction, give the measurement
+that supports or contradicts it. Separate the initial monocular targets from
+the questions actually tested in stereo. Compare the measured cost and the
+observed limits with Section~\ref{sec:methods}.}
+
+\task{Investigate the weighting trade-off.}{Why did weighting help both
+median errors on the synthetic scenes but only translation on the indoor
+flights? Test a proposed explanation by holding point geometry fixed and
+varying image noise or the fraction of bad matches.}
+
+\task{Explain a surprising result.}{Choose a frame pair where many matches
+support a poor pose. Compare the depths, residuals and weights of a few points.
+Explain why increasing agreement among matches need not reduce the error
+against ground truth. Distinguish observations from possible causes.}
+
+\task{State what the tests leave open.}{Describe where the noise model is an
+approximation, how the reference timestamps were handled and how small
+rotation errors redirect later steps. State the limits of a comparison on
+four flights.}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\task{Answer the opening question.}{Summarise when weighting helped, when it
+hurt and the size of the effect. State what we can estimate reliably at one
+step and what remains difficult over a full flight. Name one concrete next
+experiment and the result that would change our conclusion.}
+
+\slot{Final check before submission}{Verify every number against its saved run.
+Each figure needs a reference in the text, a takeaway in the caption, units
+and a reproduction command. Keep the text from the abstract through this
+section within eight pages.}
+
+\bodyend
+\clearpage
+\begin{thebibliography}{9}
+
+\bibitem{UZHFPV}
+J.~Delmerico, T.~Cieslewski, H.~Rebecq, M.~Faessler and D.~Scaramuzza,
+\href{https://rpg.ifi.uzh.ch/docs/ICRA19_Delmerico.pdf}{Are we ready for
+autonomous drone racing? The UZH-FPV drone racing dataset},
+\emph{ICRA}, 2019.
+\href{https://fpv.ifi.uzh.ch/datasets/}{Sequence catalogue and calibration}.
+
+\bibitem{HZ}
+R.~Hartley and A.~Zisserman,
+\href{https://www.robots.ox.ac.uk/~vgg/hzbook/}{\emph{Multiple View Geometry
+in Computer Vision}}, 2nd ed., Cambridge University Press, 2004.
+
+\bibitem{Arun}
+K.~S.~Arun, T.~S.~Huang and S.~D.~Blostein,
+\href{https://doi.org/10.1109/TPAMI.1987.4767965}{Least-squares fitting of two
+3-D point sets}, \emph{IEEE Transactions on Pattern Analysis and Machine
+Intelligence} \textbf{9}(5), 698--700, 1987.
+
+\bibitem{SVD}
+O.~Sorkine-Hornung and M.~Rabinovich,
+\href{https://igl.ethz.ch/projects/ARAP/svd_rot.pdf}{\emph{Least-Squares Rigid
+Motion Using SVD}}, ETH Zurich, 2017, Sections 2--4.
+
+\bibitem{tools}
+\href{https://numpy.org/doc/stable/reference/generated/numpy.linalg.svd.html}
+{NumPy, \texttt{numpy.linalg.svd}} and
+\href{https://docs.opencv.org/4.x/db/d58/group__calib3d__fisheye.html}
+{OpenCV, fisheye camera model and point undistortion}. Software documentation.
+
+\bibitem{features}
+G.~Potje et al.,
+\href{https://github.com/verlab/accelerated_features}{XFeat and LighterGlue,
+feature extraction and matching software}, VeRLab.
+
+\bibitem{scipy}
+SciPy developers,
+\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.align_vectors.html}
+{\texttt{scipy.spatial.transform.Rotation.align\_vectors}}. Software documentation.
+
+\end{thebibliography}
+
+\task{Review the sources as a team.}{Keep only sources actually read and cited
+in the report. Check the links, add any sources used for the uncertainty model,
+benchmark and proofs, and include the software versions.}
+
+\clearpage
+\appendix
+\section{Contribution statement}
+
+\task{Agree on the statement.}{Replace the entries below with completed work
+and confirm them with all three members. Use the actual work even if it
+differs from the interim plan.}
+
+\medskip
+\noindent\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Member} & \textbf{Contribution}\\
+\midrule
+Bohdan Prokhorov & TODO --- specify code, experiments and writing.\\
+Markiian Yatsyshyn & TODO --- specify code, experiments and writing.\\
+Vladyslav Hryhola & TODO --- specify code, experiments and writing.\\
+\bottomrule
+\end{tabularx}
+
+\section{AI-use statement}
+
+The first report recorded help from Codex and Claude with mathematics,
+references and wording. Codex also helped review the stereo code, correct
+the RANSAC refit, add regression tests, run experiments, prepare the
+comparison figure and draft the reports.
+
+\task{Complete the disclosure.}{Each member should add any other tools and
+uses, identify the checks the team performed and confirm the final wording.}
+
+\section{Additional results}
+
+\task{Keep only useful supporting material.}{If needed, include the full
+sequence results, a worked refit example or a longer derivation. Keep the
+evidence needed for the main claims in the body. Delete this section if empty.}
+
+\end{document}
